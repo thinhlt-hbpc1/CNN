@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=800, initial-scale=1" />
+    <title>HMI Cửa nhận nước – Giả lập</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @font-face {
+        font-family: "TahomaEmbed";
+        src: url("https://cdnjs.cloudflare.com/ajax/libs/aj-vortex-ui/1.0.0/fonts/tahoma.woff")
+          format("woff");
+      }
+      :root {
+        --bg-grey: rgb(182, 182, 182);
+        --btn-face: rgb(218, 218, 218);
+        --title-blue: rgb(36, 36, 228);
+        --title-bg: rgb(192, 192, 192);
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        background: var(--bg-grey);
+        font-family: "TahomaEmbed", Tahoma, Arial, sans-serif;
+      }
+      .hmi-stage {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .hmi-root {
+        width: 800px;
+        height: 480px;
+        border: 1px solid #333;
+        position: relative;
+        overflow: hidden;
+        background: var(--bg-grey);
+      }
+      .title-field {
+        position: absolute;
+        background: var(--title-bg);
+        color: var(--title-blue);
+        font: bold 24px/31px "TahomaEmbed";
+        white-space: nowrap;
+        padding: 2px 0 0 0;
+      }
+      .hmi-btn-base {
+        background: var(--btn-face);
+        border: 2px solid #fff;
+        border-radius: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 0.5rem;
+        font: bold 22px "TahomaEmbed";
+        box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #808080;
+        color: #000;
+      }
+      .hmi-badge {
+        font-size: 0.65rem;
+        background: #fff;
+        border: 1px solid #6b7280;
+        border-radius: 3px;
+        padding: 0 0.25rem;
+      }
+      .hmi-btn-base:focus {
+        outline: 1px solid #000;
+      }
+      /* individual colors */
+      .btn-main {
+        color: rgb(255, 0, 31);
+        width: 325px;
+        height: 60px;
+      }
+      .btn-settings,
+      .btn-operate,
+      .btn-history,
+      .btn-time,
+      .btn-oil {
+        width: 325px;
+        height: 60px;
+      }
+      .btn-operate {
+        color: rgb(255, 145, 40);
+      }
+      .btn-oil {
+        color: rgb(145, 0, 136);
+      }
+      .btn-monitor {
+        width: 285px;
+        height: 60px;
+      }
+      .btn-config {
+        width: 283px;
+        height: 55px;
+        background: rgb(36, 36, 164);
+        color: #fff;
+      }
+      /* Overview intake buttons */
+      .btn-intake,
+      .btn-intake2 {
+        background: var(--btn-face);
+        border: 2px solid #fff;
+        height: 50px;
+        font: bold 22px "TahomaEmbed";
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        color: #000;
+        box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 #808080;
+      }
+      .btn-intake {
+        width: 364px;
+        left: 0;
+        top: 3px;
+        position: absolute;
+      }
+      .btn-intake2 {
+        width: 359px;
+        left: 435px;
+        top: 3px;
+        position: absolute;
+      }
+      .btn-intake:focus,
+      .btn-intake2:focus {
+        outline: 1px solid #000;
+      }
+      /* Overview labels */
+      .ov-label {
+        position: absolute;
+        color: #000;
+        font: bold 18px "TahomaEmbed";
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 2;
+      }
+      /* I/O field generic */
+      .io-field {
+        position: absolute;
+        background: #fff;
+        color: rgb(36, 36, 36);
+        font: bold 20px "TahomaEmbed";
+        border: 1px solid #000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 125px;
+        height: 30px;
+      }
+      /* Label "Trên cùng" on OVERVIEW */
+      .lbl-top {
+        position: absolute;
+        left: 228px;
+        top: 107px;
+        width: 97px;
+        height: 25px;
+        background: rgb(145, 145, 145);
+        color: #000;
+        font: bold 18px "TahomaEmbed";
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+      /* Thêm các định nghĩa này vào cuối thẻ <style> của bạn */
+      .rect {
+        position: absolute; /* Thêm position để thuộc tính left/top có tác dụng */
+        background: #fff; /* Màu nền cho hình chữ nhật */
+        border: 1px solid #000;
+      }
+
+      .rect-grey {
+        position: absolute;
+        background: rgb(145, 145, 145);
+        border: 1px solid #999;
+        z-index: 1; /* Thay -1 bằng 1 */
+      }
+
+      .circle {
+        position: absolute;
+        background: #fff; /* Màu nền cho hình tròn */
+        border: 1px solid #555;
+        border-radius: 50%; /* Đây là thuộc tính quan trọng nhất để biến div thành hình tròn */
+        z-index: 2;
+      }
+
+/* --- Kiểu cho nút quay về (phiên bản SVG) --- */
+#btn-back-to-start {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  width: 80px;
+  height: 60px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  z-index: 10;
+  color: #d93025; /* Đặt màu cho icon, bạn có thể đổi màu tùy ý */
+}
+
+#btn-back-to-start:hover {
+  color: #a52714; /* Màu khi di chuột qua */
+}
+
+#btn-back-to-start svg {
+  width: 100%;
+  height: 100%;
+}
+
+      /* --- Kiểu cho Bar_1 --- */
+.bar-container {
+  position: absolute;
+  display: flex; /* Sắp xếp thanh bar và thang đo cạnh nhau */
+  align-items: stretch;
+}
+
+.bar-body {
+  position: relative; /* Để các lớp con định vị theo nó */
+  flex-grow: 1; /* Cho phép thân bar co giãn */
+  background-color: rgb(255, 255, 255); /* Background color: white */
+  border-radius: 4px; /* Corner radius */
+  border: 7px double rgb(0, 51, 102); /* Border color + Double line style */
+  box-shadow: inset 0 0 0 2px rgb(101, 103, 115); /* Mô phỏng Border background color */
+  overflow: hidden; /* Đảm bảo các lớp con không tràn ra ngoài border-radius */
+  padding: 1px; /* Khoảng đệm nhỏ bên trong */
+}
+
+.bar-track {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgb(255, 255, 255); /* Background color of bar: cyan */
+}
+
+.bar-fill {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background-color: rgb(0, 4, 255); /* Range Normal color: green */
+  transition: height 0.3s ease-in-out; /* Hiệu ứng chuyển động mượt mà */
+}
+
+.bar-scale {
+  position: relative;
+  width: 60px; /* Chiều rộng của khu vực thang đo */
+  margin-left: 8px; /* Khoảng cách từ thanh bar đến thang đo */
+  font: bold 13px Tahoma, sans-serif; /* Font: Tahoma, 13px, style=Bold */
+  color: rgb(49, 52, 74); /* Color of scale */
+}
+
+.scale-label {
+  position: absolute;
+  right: 0;
+  width: 100%;
+  text-align: left;
+  transform: translateY(-50%); /* Căn giữa label với vạch kẻ */
+  display: flex;
+  align-items: center;
+}
+
+.scale-line {
+  display: inline-block;
+  height: 1px;
+  width: 10px; /* Chiều dài vạch kẻ */
+  background-color: rgb(49, 52, 74);
+  margin-right: 5px; /* Khoảng cách từ vạch kẻ đến số */
+}
+    </style>
+  </head>
+  <body>
+    <div class="hmi-stage">
+      <div class="hmi-root">
+        <!-- START SCREEN -->
+        <section id="screen-start" style="position: absolute; inset: 0">
+          <span
+            class="title-field"
+            style="
+              left: 250px;
+              top: 36px;
+              width: 289px;
+              height: 31px;
+              text-align: center;
+            "
+            >HỆ THỐNG ĐIỀU KHIỂN</span
+          >
+          <span
+            class="title-field"
+            style="
+              left: 32px;
+              top: 72px;
+              width: 737px;
+              height: 31px;
+              text-align: center;
+            "
+            >CỬA NHẬN NƯỚC NHÀ MÁY THỦY ĐIỆN HÒA BÌNH MỞ RỘNG</span
+          >
+          <span
+            id="nowLabel"
+            style="
+              position: absolute;
+              right: 10px;
+              top: 10px;
+              font-size: 12px;
+              background: #d1d5db;
+              padding: 2px 4px;
+              border-radius: 4px;
+            "
+          ></span>
+          <span
+            style="
+              position: absolute;
+              left: 10px;
+              top: 10px;
+              font: 700 18px 'Times New Roman';
+              color: #05367e;
+            "
+            >NARIME</span
+          >
+
+          <button
+            id="btn-main"
+            class="hmi-btn-base btn-main"
+            style="position: absolute; left: 52px; top: 125px"
+          >
+            <span class="hmi-badge">1</span><span>1. MÀN HÌNH CHÍNH</span>
+          </button>
+          <button
+            class="hmi-btn-base btn-settings"
+            style="position: absolute; left: 430px; top: 125px"
+          >
+            <span class="hmi-badge">4</span><span>4. CÀI ĐẶT</span>
+          </button>
+          <button
+          id="btn-operate" class="hmi-btn-base btn-operate"
+          style="position: absolute; left: 52px; top: 195px"
+        >
+          <span class="hmi-badge">2</span><span>2. MÀN HÌNH VẬN HÀNH</span>
+        </button>
+          <button
+            class="hmi-btn-base btn-history"
+            style="position: absolute; left: 52px; top: 265px"
+          >
+            <span class="hmi-badge">3</span><span>3. MÀN HÌNH LỊCH SỬ</span>
+          </button>
+          <button
+            class="hmi-btn-base btn-time"
+            style="position: absolute; left: 430px; top: 195px"
+          >
+            <span class="hmi-badge">5</span><span>5. MÀN HÌNH THỜI GIAN</span>
+          </button>
+          <button
+            class="hmi-btn-base btn-oil"
+            style="position: absolute; left: 430px; top: 265px"
+          >
+            <span class="hmi-badge">6</span><span>6. MÀN HÌNH TRẠM DẦU</span>
+          </button>
+          <button
+            class="hmi-btn-base btn-monitor"
+            style="position: absolute; left: 259px; top: 340px"
+          >
+            <span class="hmi-badge">7</span><span>7. THEO DÕI VÀO/RA</span>
+          </button>
+          <button
+            class="btn-config"
+            style="position: absolute; left: 259px; top: 425px"
+          >
+            CÀI ĐẶT MÀN HÌNH
+          </button>
+        </section>
+
+        <!-- OVERVIEW SCREEN -->
+        <section
+          id="screen-overview"
+          class="hidden"
+          style="position: absolute; inset: 0"
+        >
+          <!-- Intake buttons -->
+          <button id="btn-intake1" class="btn-intake">CỬA NHẬN NƯỚC 1</button>
+          <button id="btn-intake2" class="btn-intake2">CỬA NHẬN NƯỚC 2</button>
+          <button class="hmi-btn-base"
+            style="
+             position: absolute;
+             left: 2px;
+             top: 390px;
+             width: 400px;
+             height: 88px;
+             "
+          ></button>
+
+          <!-- Left gauge labels -->
+          <span
+            class="ov-label"
+            style="left: 228px; top: 107px; width: 97px; height: 25px"
+            >Trên cùng</span
+          >
+          <span
+            class="ov-label"
+            style="left: 228px; top: 149px; width: 75px; height: 25px"
+            >Cửa lún</span
+          >
+          <span
+            class="ov-label"
+            style="left: 228px; top: 191px; width: 102px; height: 25px"
+            >Giảm chấn</span
+          >
+          <span
+            class="ov-label"
+            style="left: 228px; top: 231px; width: 93px; height: 25px"
+            >Nạp nước</span
+          >
+          <span
+            class="ov-label"
+            style="left: 229px; top: 271px; width: 59px; height: 25px"
+            >Đóng</span
+          >
+
+          <!-- Right gauge labels -->
+          <span
+            class="ov-label"
+            style="left: 658px; top: 107px; width: 97px; height: 25px"
+            >Trên cùng</span
+          >
+          <span
+            class="ov-label"
+            style="left: 658px; top: 149px; width: 75px; height: 25px"
+            >Cửa lún</span
+          >
+          <span
+            class="ov-label"
+            style="left: 658px; top: 191px; width: 102px; height: 25px"
+            >Giảm chấn</span
+          >
+          <span
+            class="ov-label"
+            style="left: 658px; top: 230px; width: 93px; height: 25px"
+            >Nạp nước</span
+          >
+          <span
+            class="ov-label"
+            style="left: 658px; top: 272px; width: 59px; height: 25px"
+            >Đóng</span
+          >
+
+          <!-- Misc labels -->
+          <span
+            class="ov-label"
+            style="left: 62px; top: 402px; width: 69px; height: 25px"
+            >Bơm 1</span
+          >
+          <span
+            class="ov-label"
+            style="left: 62px; top: 440px; width: 63px; height: 25px"
+            >Bơm 2</span
+          >
+          <span
+            class="ov-label"
+            style="left: 138px; top: 364px; width: 92px; height: 25px"
+            >Trạm dầu</span
+          >
+          <span
+            class="ov-label"
+            style="left: 218px; top: 399px; width: 107px; height: 25px"
+            >Áp lực cao</span
+          >
+          <span
+            class="ov-label"
+            style="left: 217px; top: 439px; width: 132px; height: 25px"
+            >Mức dầu thấp</span
+          >
+          <span
+            class="ov-label"
+            style="left: 463px; top: 434px; width: 122px; height: 25px"
+            >Lỗi hệ thống</span
+          >
+          <span
+            class="ov-label"
+            style="
+              left: 584px;
+              top: 334px;
+              width: 38px;
+              height: 25px;
+              justify-content: flex-start;
+            "
+            >mm</span
+          >
+          <span
+            class="ov-label"
+            style="
+              left: 149px;
+              top: 329px;
+              width: 38px;
+              height: 25px;
+              justify-content: flex-start;
+            "
+            >mm</span
+          >
+
+          <!-- I/O field_2 -->
+          <div class="io-field" style="left: 454px; top: 334px">0000</div>
+
+          <!-- I/O field_5 -->
+          <div class="io-field" style="left: 19px; top: 328px">0000</div>
+
+          <!-- Pump rectangles -->
+          <div
+            class="rect"
+            style="left: 10px; top: 402px; width: 38px; height: 30px"
+          ></div>
+          <!-- Rectangle_3 -->
+          <div
+            class="rect"
+            style="left: 10px; top: 440px; width: 38px; height: 30px"
+          ></div>
+          <!-- Rectangle_7 -->
+
+          <!-- Status background rectangles -->
+          <div
+            class="rect-grey"
+            style="left: 178px; top: 57px; width: 182px; height: 262px"
+          ></div>
+          <!-- Rectangle_1 -->
+          <div
+            class="rect-grey"
+            style="left: 608px; top: 57px; width: 182px; height: 262px"
+          ></div>
+          <!-- Rectangle_2 -->
+
+          <!-- Left gauge circles -->
+          <div
+            class="circle"
+            style="left: 191px; top: 105px; width: 26px; height: 26px"
+          ></div>
+          <!-- Circle_1 -->
+          <div
+            class="circle"
+            style="left: 191px; top: 149px; width: 26px; height: 26px"
+          ></div>
+          <!-- Circle_2 -->
+          <div
+            class="circle"
+            style="left: 191px; top: 193px; width: 26px; height: 26px"
+          ></div>
+          <!-- Circle_3 -->
+          <div
+            class="circle"
+            style="left: 191px; top: 233px; width: 26px; height: 26px"
+          ></div>
+          <!-- Circle_9 -->
+          <div
+            class="circle"
+            style="left: 192px; top: 273px; width: 26px; height: 26px"
+          ></div>
+          <!-- Circle_4 -->
+
+          <!-- Right gauge circles -->
+          <div
+            class="circle"
+            style="left: 620px; top: 107px; width: 26px; height: 26px"
+          ></div>
+          <!-- Circle_5 -->
+          <div
+            class="circle"
+            style="left: 620px; top: 149px; width: 26px; height: 26px"
+          ></div>
+          <!-- Circle_6 -->
+          <div
+            class="circle"
+            style="left: 620px; top: 193px; width: 26px; height: 26px"
+          ></div>
+          <!-- Circle_7 -->
+          <div
+            class="circle"
+            style="left: 620px; top: 232px; width: 26px; height: 26px"
+          ></div>
+          <!-- Circle_10 -->
+          <div
+            class="circle"
+            style="left: 620px; top: 274px; width: 26px; height: 26px"
+          ></div>
+          <!-- Circle_8 -->
+
+          <!-- Misc status circles -->
+          <div
+            class="circle"
+            style="
+              left: 415px;
+              top: 432px;
+              width: 38px;
+              height: 38px;
+              border-radius: 50%;
+            "
+          ></div>
+          <!-- Circle_17 -->
+          <div
+            class="circle"
+            style="
+              left: 178px;
+              top: 398px;
+              width: 28px;
+              height: 28px;
+              border-radius: 50%;
+            "
+          ></div>
+          <!-- Circle_11 -->
+          <div
+            class="circle"
+            style="
+              left: 178px;
+              top: 437px;
+              width: 28px;
+              height: 28px;
+              border-radius: 50%;
+            "
+          ></div>
+          <!-- Circle_12 -->
+
+          <div id="bar1-height-display" class="bar-container" 
+              data-min="0" data-max="12500" data-value="0" 
+              style="left: 4px; top: 57px; width: 166px; height: 263px;">
+  
+          <div class="bar-body">
+          <div class="bar-track"></div>
+          <div class="bar-fill" style="height: 75%;"></div>
+          </div>
+
+  <div class="bar-scale">
+    <div class="scale-label" style="top: 5.0%;"><span class="scale-line"></span>12500</div>
+    <div class="scale-label" style="top: 12.0%;"><span class="scale-line"></span>11250</div>
+    <div class="scale-label" style="top: 25.0%;"><span class="scale-line"></span>9375</div>
+    <div class="scale-label" style="top: 40.0%;"><span class="scale-line"></span>7500</div>
+    <div class="scale-label" style="top: 55.0%;"><span class="scale-line"></span>5625</div>
+    <div class="scale-label" style="top: 70.0%;"><span class="scale-line"></span>3750</div>
+    <div class="scale-label" style="top: 85.0%;"><span class="scale-line"></span>1875</div>
+    <div class="scale-label" style="top: 96.0%;"><span class="scale-line"></span>0</div>
+  </div>
+
+</div>
+
+<div id="bar2-height-display" class="bar-container" 
+              data-min="0" data-max="12500" data-value="0" 
+              style="left: 435px; top: 57px; width: 166px; height: 263px;">
+  
+          <div class="bar-body">
+          <div class="bar-track"></div>
+          <div class="bar-fill" style="height: 75%;"></div>
+          </div>
+
+  <div class="bar-scale">
+    <div class="scale-label" style="top: 5.0%;"><span class="scale-line"></span>12500</div>
+    <div class="scale-label" style="top: 12.0%;"><span class="scale-line"></span>11250</div>
+    <div class="scale-label" style="top: 25.0%;"><span class="scale-line"></span>9375</div>
+    <div class="scale-label" style="top: 40.0%;"><span class="scale-line"></span>7500</div>
+    <div class="scale-label" style="top: 55.0%;"><span class="scale-line"></span>5625</div>
+    <div class="scale-label" style="top: 70.0%;"><span class="scale-line"></span>3750</div>
+    <div class="scale-label" style="top: 85.0%;"><span class="scale-line"></span>1875</div>
+    <div class="scale-label" style="top: 96.0%;"><span class="scale-line"></span>0</div>
+  </div>
+
+</div>
+<button id="btn-back-to-start" aria-label="Quay về">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M10.79 16.29C11.18 16.68 11.82 16.68 12.21 16.29L15.71 12.79C16.1 12.4 16.1 11.77 15.71 11.38L12.21 7.88C11.82 7.49 11.18 7.49 10.79 7.88C10.4 8.27 10.4 8.9 10.79 9.29L12.5 11L5 11C4.45 11 4 11.45 4 12C4 12.55 4.45 13 5 13L12.5 13L10.79 14.88C10.4 15.27 10.4 15.9 10.79 16.29Z"></path>
+    <path d="M12 2C17.52 2 22 6.48 22 12C22 17.52 17.52 22 12 22C6.48 22 2 17.52 2 12C2 9.42 3.13 7.11 4.93 5.44C5.21 5.19 5.63 5.15 5.92 5.38C6.21 5.61 6.26 6.03 6.03 6.32C4.5 7.74 3.5 9.75 3.5 12C3.5 16.69 7.31 20.5 12 20.5C16.69 20.5 20.5 16.69 20.5 12C20.5 7.31 16.69 3.5 12 3.5C11.45 3.5 11 3.05 11 2.5C11 1.95 11.45 1.5 12 1.5L12 2Z"></path>
+  </svg>
+</button>
+        </section>
+
+        <section
+        id="screen-control-gate"
+        class="hidden"
+        style="position: absolute; inset: 0"
+      >
+        <div style="
+            position: absolute;
+            left: 360px;
+            top: 2px;
+            width: 356px;
+            height: 31px;
+            background-color: rgb(192, 192, 192);
+            color: rgb(145, 0, 8);
+            font: bold 24px Tahoma, sans-serif;
+            text-align: center;
+            padding-top: 2px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+          "
+        >
+          VẬN HÀNH CỬA NHẬN NƯỚC
+        </div>
+      </section>
+
+      </div>
+    </div>
+
+    ```javascript
+    <script>
+      const lbl = document.getElementById("nowLabel");
+      lbl.textContent = new Date().toLocaleDateString("vi-VN");
+    
+      // Đăng ký tất cả các màn hình
+      const screens = {
+        start: document.getElementById("screen-start"),
+        overview: document.getElementById("screen-overview"),
+        controlGate: document.getElementById("screen-control-gate"),
+      };
+      
+      function show(name) {
+        for (const k in screens) {
+          screens[k].classList.toggle("hidden", k !== name);
+        }
+      }
+    
+      // --- GÁN SỰ KIỆN CHO CÁC NÚT ---
+    
+      // Chuyển đến màn hình Overview
+      document
+        .getElementById("btn-main")
+        .addEventListener("click", () => show("overview"));
+        
+      // Quay về màn hình Start bằng cách double click
+      screens.overview.addEventListener("dblclick", () => show("start"));
+    
+      // *** DÒNG BỊ THIẾU ĐÃ ĐƯỢC THÊM LẠI Ở ĐÂY ***
+      // Quay về màn hình Start bằng nút bấm
+      document
+        .getElementById("btn-back-to-start")
+        .addEventListener("click", () => show("start"));
+    
+      // Chuyển đến màn hình Control Gate từ các nút khác nhau
+      document
+        .getElementById("btn-operate")
+        .addEventListener("click", () => show("controlGate"));
+    
+      document
+        .getElementById("btn-intake1")
+        .addEventListener("click", () => show("controlGate"));
+    
+      document
+        .getElementById("btn-intake2")
+        .addEventListener("click", () => show("controlGate"));
+        
+    </script>
+  </body>
+</html>
